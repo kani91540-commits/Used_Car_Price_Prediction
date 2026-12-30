@@ -1,4 +1,30 @@
 
+
+import streamlit as st
+import pandas as pd
+import numpy as np
+import joblib
+import plotly.express as px
+import plotly.graph_objects as go
+
+st.set_page_config(
+    page_title="AutoVision Premium",
+    page_icon="🚘",
+    layout="wide"
+)
+
+# PREMIUM WHITE UI DESIGN
+
+st.markdown("""
+<style>
+.stApp {
+    background-color: #F5F7FB;
+}
+</style>
+""", unsafe_allow_html=True)
+
+# Continue with your dashboard code below
+
 # ==========================================
 # PREMIUM WHITE UI DESIGN
 # ==========================================
