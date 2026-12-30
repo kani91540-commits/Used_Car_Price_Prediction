@@ -4,10 +4,11 @@ import pandas as pd
 import numpy as np
 import joblib
 import plotly.express as px
+import plotly.graph_objects as go
 from pathlib import Path
 
 # =========================================================
-# 1. PAGE CONFIGURATION
+# PAGE CONFIGURATION
 # =========================================================
 
 st.set_page_config(
@@ -21,967 +22,1139 @@ BASE_DIR = Path(__file__).resolve().parent
 
 DATA_FILE = BASE_DIR / "car details v4.csv"
 MODEL_FILE = BASE_DIR / "used_car_price_model.pkl"
-RESULT_FILE = BASE_DIR / "model_comparison.csv"
-
+COMPARISON_FILE = BASE_DIR / "model_comparison.csv"
 
 # =========================================================
-# 2. PREMIUM WHITE UI
+# CUSTOM CSS
 # =========================================================
 
 st.markdown("""
 <style>
-.stApp {
-    background: #FFFFFF;
-    color: #25354B;
-    font-family: 'Segoe UI', sans-serif;
-}
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-.block-container {
-    max-width: 1500px;
-    padding: 1.5rem 2.5rem 3rem;
-}
+    html, body, [class*="css"] {
+        font-family: 'Inter', sans-serif;
+    }
 
-.top-logo {
-    font-size: 31px;
-    font-weight: 850;
-    letter-spacing: -1.5px;
-    color: #173A70;
-}
+    .stApp {
+        background-color: #F7F9FC;
+    }
 
-.top-caption {
-    color: #8493A8;
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 2px;
-}
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 3rem;
+        max-width: 1450px;
+    }
 
-.hero-panel {
-    background: linear-gradient(115deg, #EDF4FF, #FFFFFF);
-    border: 1px solid #E0E9F6;
-    border-radius: 22px;
-    padding: 42px;
-    margin: 24px 0;
-}
+    .main-header {
+        background: white;
+        padding: 24px 30px;
+        border: 1px solid #E5EAF2;
+        border-radius: 16px;
+        margin-bottom: 24px;
+    }
 
-.hero-tag {
-    color: #2563EB;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.7px;
-}
+    .brand-name {
+        font-size: 28px;
+        font-weight: 800;
+        color: #155EEF;
+        letter-spacing: -1px;
+    }
 
-.hero-title {
-    font-size: 40px;
-    font-weight: 850;
-    color: #173A70;
-    line-height: 1.2;
-    margin: 16px 0;
-}
+    .header-subtitle {
+        color: #667085;
+        font-size: 13px;
+        margin-top: 5px;
+    }
 
-.hero-description {
-    color: #697B92;
-    font-size: 15px;
-    line-height: 1.8;
-    max-width: 750px;
-}
+    .section-title {
+        color: #172B4D;
+        font-size: 23px;
+        font-weight: 750;
+        margin-top: 12px;
+        margin-bottom: 5px;
+    }
 
-.section-title {
-    color: #173A70;
-    font-size: 23px;
-    font-weight: 800;
-    margin: 32px 0 18px;
-}
+    .section-subtitle {
+        color: #667085;
+        font-size: 13px;
+        margin-bottom: 22px;
+    }
 
-.metric-card {
-    background: #FFFFFF;
-    border: 1px solid #E6EBF2;
-    border-radius: 17px;
-    padding: 23px;
-    min-height: 125px;
-    box-shadow: 0 5px 18px rgba(20,50,90,.045);
-}
+    .metric-card {
+        background: white;
+        border: 1px solid #E5EAF2;
+        border-radius: 14px;
+        padding: 20px;
+        min-height: 115px;
+    }
 
-.metric-label {
-    font-size: 11px;
-    color: #8795A8;
-    font-weight: 750;
-    letter-spacing: 1px;
-}
+    .metric-label {
+        color: #667085;
+        font-size: 13px;
+        font-weight: 500;
+    }
 
-.metric-value {
-    font-size: 25px;
-    color: #173A70;
-    font-weight: 850;
-    margin-top: 15px;
-    overflow-wrap: anywhere;
-}
+    .metric-value {
+        color: #172B4D;
+        font-size: 26px;
+        font-weight: 750;
+        margin-top: 10px;
+    }
 
-.brand-card {
-    background: white;
-    border: 1px solid #E5EAF1;
-    border-radius: 15px;
-    text-align: center;
-    padding: 23px 10px;
-    min-height: 85px;
-    box-shadow: 0 4px 15px rgba(20,50,90,.035);
-}
+    .metric-note {
+        color: #12B76A;
+        font-size: 11px;
+        margin-top: 4px;
+    }
 
-.brand-name {
-    font-size: 16px;
-    color: #263D5C;
-    font-weight: 800;
-}
+    .panel {
+        background: white;
+        border: 1px solid #E5EAF2;
+        border-radius: 14px;
+        padding: 20px;
+    }
 
-.brand-count {
-    font-size: 11px;
-    color: #8795A8;
-    margin-top: 8px;
-}
+    div[data-testid="stMetric"] {
+        background: white;
+        border: 1px solid #E5EAF2;
+        padding: 16px;
+        border-radius: 12px;
+    }
 
-div[data-testid="stPlotlyChart"] {
-    border: 1px solid #E9EDF3;
-    border-radius: 16px;
-    padding: 9px;
-    background: white;
-}
+    div[data-testid="stMetricLabel"] {
+        color: #667085;
+    }
 
-div[data-testid="stDataFrame"] {
-    border: 1px solid #E5EAF1;
-    border-radius: 13px;
-}
+    .stButton > button {
+        background-color: #155EEF;
+        color: white;
+        border-radius: 8px;
+        border: none;
+        padding: 10px 20px;
+        font-weight: 600;
+    }
 
-.stButton button,
-.stDownloadButton button,
-.stFormSubmitButton button {
-    background: #2563EB;
-    color: white;
-    border: 1px solid #2563EB;
-    border-radius: 10px;
-    min-height: 43px;
-    font-weight: 700;
-}
+    .stButton > button:hover {
+        background-color: #004EEB;
+        color: white;
+    }
 
-.stButton button:hover,
-.stDownloadButton button:hover,
-.stFormSubmitButton button:hover {
-    background: #174EA6;
-    color: white;
-}
+    div[data-testid="stSelectbox"] label,
+    div[data-testid="stNumberInput"] label {
+        font-weight: 600;
+        color: #344054;
+    }
 
-hr {
-    border-color: #E9EDF3;
-}
+    h1, h2, h3 {
+        color: #172B4D;
+    }
+
+    footer {
+        visibility: hidden;
+    }
 </style>
 """, unsafe_allow_html=True)
 
 
 # =========================================================
-# 3. LOAD DATASET AND MODEL
+# DATA LOADING
 # =========================================================
 
 @st.cache_data
-def load_data(path):
-    df = pd.read_csv(path)
-    df.columns = df.columns.str.strip()
-    return df
+def load_data():
+    data = pd.read_csv(DATA_FILE)
+
+    # Remove extra spaces from column names
+    data.columns = data.columns.astype(str).str.strip()
+
+    # Standardize dataset column names
+    rename_columns = {
+        "Make": "make",
+        "Model": "model",
+        "Price": "selling_price",
+        "Year": "year",
+        "Kilometer": "km_driven",
+        "Fuel Type": "fuel",
+        "Transmission": "transmission",
+        "Location": "location",
+        "Color": "color",
+        "Owner": "owner",
+        "Seller Type": "seller_type",
+        "Engine": "engine",
+        "Max Power": "max_power",
+        "Max Torque": "max_torque",
+        "Drivetrain": "drivetrain",
+        "Length": "length",
+        "Width": "width",
+        "Height": "height",
+        "Seating Capacity": "seating_capacity",
+        "Fuel Tank Capacity": "fuel_tank_capacity"
+    }
+
+    data = data.rename(columns=rename_columns)
+
+    if "selling_price" not in data.columns:
+        raise ValueError(
+            "Price column not found. Check that your CSV contains Price."
+        )
+
+    # Convert price to numeric
+    data["selling_price"] = pd.to_numeric(
+        data["selling_price"].astype(str).str.replace(",", "", regex=False),
+        errors="coerce"
+    )
+
+    # Clean numeric fields for dashboard analysis
+    numeric_columns = [
+        "year",
+        "km_driven",
+        "engine",
+        "max_power",
+        "length",
+        "width",
+        "height",
+        "seating_capacity",
+        "fuel_tank_capacity"
+    ]
+
+    for col in numeric_columns:
+        if col in data.columns:
+            extracted = (
+                data[col].astype(str)
+                .str.replace(",", "", regex=False)
+                .str.extract(r"([-+]?\d*\.?\d+)", expand=False)
+            )
+            data[col] = pd.to_numeric(extracted, errors="coerce")
+
+    data = data.dropna(subset=["selling_price"])
+    data = data[data["selling_price"] > 0]
+
+    return data
 
 
 @st.cache_resource
-def load_model(path):
-    return joblib.load(path)
+def load_model():
+    if MODEL_FILE.exists():
+        return joblib.load(MODEL_FILE)
+    return None
 
 
-if not DATA_FILE.exists():
-    st.error("Dataset not found.")
-    st.write("Expected file:", DATA_FILE.name)
-    st.write("Files in project folder:",
-             [p.name for p in BASE_DIR.iterdir()])
+try:
+    df = load_data()
+except Exception as error:
+    st.error(f"Dataset loading error: {error}")
     st.stop()
 
 try:
-    data = load_data(DATA_FILE)
-except Exception as e:
-    st.error("Unable to read the dataset.")
-    st.exception(e)
+    model = load_model()
+except Exception as error:
+    st.error(f"Model loading error: {error}")
+    st.info(
+        "Check that the saved model was created with a compatible "
+        "Python, NumPy and scikit-learn environment."
+    )
     st.stop()
 
 
 # =========================================================
-# 4. STANDARDIZE DATASET COLUMN NAMES
+# HELPER FUNCTIONS
 # =========================================================
 
-column_mapping = {
-    "Make": "make",
-    "Model": "model",
-    "Price": "selling_price",
-    "Year": "year",
-    "Kilometer": "km_driven",
-    "Fuel Type": "fuel",
-    "Transmission": "transmission",
-    "Location": "location",
-    "Color": "color",
-    "Owner": "owner",
-    "Seller Type": "seller_type",
-    "Engine": "engine",
-    "Max Power": "max_power",
-    "Max Torque": "max_torque",
-    "Drivetrain": "drivetrain",
-    "Length": "length",
-    "Width": "width",
-    "Height": "height",
-    "Seating Capacity": "seating_capacity",
-    "Fuel Tank Capacity": "fuel_tank_capacity"
-}
-
-data = data.rename(columns=column_mapping)
-
-TARGET = "selling_price"
-
-if TARGET not in data.columns:
-    st.error("Price column not found.")
-    st.write("Available columns:", data.columns.tolist())
-    st.stop()
-
-data[TARGET] = pd.to_numeric(
-    data[TARGET].astype(str).str.replace(",", "", regex=False),
-    errors="coerce"
-)
-
-data = data.dropna(subset=[TARGET]).copy()
-
-if data.empty:
-    st.error("No valid prices found in the dataset.")
-    st.stop()
-
-# Convert numeric-looking columns for analytics
-numeric_columns = [
-    "year", "km_driven", "engine", "max_power",
-    "length", "width", "height",
-    "seating_capacity", "fuel_tank_capacity"
-]
-
-for col in numeric_columns:
-    if col in data.columns:
-        data[col] = pd.to_numeric(
-            data[col].astype(str)
-            .str.extract(r"([-+]?\d*\.?\d+)")[0],
-            errors="coerce"
-        )
+def format_inr(value):
+    if pd.isna(value):
+        return "N/A"
+    return "₹" + format(float(value), ",.0f")
 
 
-# =========================================================
-# 5. MODEL LOADING
-# =========================================================
-
-model = None
-model_error = None
-
-if MODEL_FILE.exists():
-    try:
-        model = load_model(MODEL_FILE)
-    except Exception as e:
-        model_error = str(e)
-
-
-# =========================================================
-# 6. HELPER FUNCTIONS
-# =========================================================
-
-def money(value):
-    return f"₹ {value:,.0f}"
-
-
-def section_title(title):
+def section_heading(title, subtitle):
     st.markdown(
-        f'<div class="section-title">{title}</div>',
+        f'<div class="section-title">{title}</div>'
+        f'<div class="section-subtitle">{subtitle}</div>',
         unsafe_allow_html=True
     )
 
 
-def metric_card(label, value):
+def metric_card(label, value, note=""):
     st.markdown(f"""
     <div class="metric-card">
         <div class="metric-label">{label}</div>
         <div class="metric-value">{value}</div>
+        <div class="metric-note">{note}</div>
     </div>
     """, unsafe_allow_html=True)
 
 
-def hero(tag, title, description):
-    st.markdown(f"""
-    <div class="hero-panel">
-        <div class="hero-tag">{tag}</div>
-        <div class="hero-title">{title}</div>
-        <div class="hero-description">{description}</div>
-    </div>
-    """, unsafe_allow_html=True)
+def safe_unique(column):
+    if column not in df.columns:
+        return ["Not available"]
+
+    values = df[column].dropna().astype(str).unique().tolist()
+    values = sorted(values)
+
+    return values if values else ["Not available"]
 
 
-def style_chart(fig, height=380):
+def chart_layout(fig, height=350):
     fig.update_layout(
         height=height,
         paper_bgcolor="white",
         plot_bgcolor="white",
-        font=dict(family="Segoe UI", color="#42516A"),
-        margin=dict(l=25, r=25, t=65, b=35),
+        font=dict(family="Inter", color="#344054"),
+        margin=dict(l=20, r=20, t=45, b=20),
         legend_title_text=""
     )
-    fig.update_xaxes(showgrid=False)
-    fig.update_yaxes(gridcolor="#EDF1F6")
+
+    fig.update_xaxes(
+        showgrid=False,
+        linecolor="#E5EAF2"
+    )
+
+    fig.update_yaxes(
+        gridcolor="#EEF2F6",
+        zeroline=False
+    )
+
     return fig
 
 
-def get_model_features(model):
-    if hasattr(model, "feature_names_in_"):
-        return list(model.feature_names_in_)
-
-    if hasattr(model, "named_steps"):
-        for step in reversed(list(model.named_steps.values())):
-            if hasattr(step, "feature_names_in_"):
-                return list(step.feature_names_in_)
-
-    return None
-
-
 # =========================================================
-# 7. HEADER
+# HEADER
 # =========================================================
 
-left, right = st.columns([2, 3])
-
-with left:
-    st.markdown("""
-    <div class="top-logo">AutoVision</div>
-    <div class="top-caption">AUTOMOTIVE INTELLIGENCE PLATFORM</div>
-    """, unsafe_allow_html=True)
-
-with right:
-    st.markdown("""
-    <div style="text-align:right; padding-top:13px;
-    color:#8491A3; font-size:12px;">
-    VEHICLE VALUATION &nbsp; | &nbsp; MARKET ANALYTICS
+st.markdown("""
+<div class="main-header">
+    <div class="brand-name">AutoVision</div>
+    <div class="header-subtitle">
+        Vehicle Intelligence Platform · Used Car Market Analytics
     </div>
-    """, unsafe_allow_html=True)
-
-st.markdown("---")
+</div>
+""", unsafe_allow_html=True)
 
 
 # =========================================================
-# 8. NAVIGATION
+# NAVIGATION
 # =========================================================
 
-page = st.radio(
+pages = [
+    "Overview",
+    "Market Intelligence",
+    "Vehicle Explorer",
+    "Model Laboratory",
+    "Price Studio",
+    "Insights & Reports"
+]
+
+selected_page = st.radio(
     "Navigation",
-    [
-        "Overview",
-        "Market Intelligence",
-        "Vehicle Explorer",
-        "Model Laboratory",
-        "Price Studio",
-        "Insights & Reports"
-    ],
+    pages,
     horizontal=True,
     label_visibility="collapsed"
 )
 
-st.markdown("---")
+st.divider()
 
 
 # =========================================================
-# 9. FILTERS
+# GLOBAL FILTERS
 # =========================================================
 
-section_title("Explore the vehicle market")
+with st.expander("Dashboard Filters", expanded=False):
 
-f1, f2, f3 = st.columns(3)
+    filter_col1, filter_col2, filter_col3 = st.columns(3)
 
-with f1:
-    fuel_options = ["All"] + sorted(
-        data["fuel"].dropna().astype(str).unique().tolist()
-    ) if "fuel" in data.columns else ["All"]
+    with filter_col1:
+        fuel_options = ["All"] + safe_unique("fuel")
+        selected_fuel = st.selectbox(
+            "Fuel Type",
+            fuel_options
+        )
 
-    selected_fuel = st.selectbox("Fuel Type", fuel_options)
+    with filter_col2:
+        transmission_options = ["All"] + safe_unique("transmission")
+        selected_transmission = st.selectbox(
+            "Transmission",
+            transmission_options
+        )
 
-with f2:
-    transmission_options = ["All"] + sorted(
-        data["transmission"].dropna().astype(str).unique().tolist()
-    ) if "transmission" in data.columns else ["All"]
+    with filter_col3:
+        make_options = ["All"] + safe_unique("make")
+        selected_make = st.selectbox(
+            "Brand",
+            make_options
+        )
 
-    selected_transmission = st.selectbox(
-        "Transmission", transmission_options
-    )
 
-with f3:
-    brand_options = ["All"] + sorted(
-        data["make"].dropna().astype(str).unique().tolist()
-    ) if "make" in data.columns else ["All"]
-
-    selected_brand = st.selectbox("Car Brand", brand_options)
-
-filtered = data.copy()
+filtered_df = df.copy()
 
 if selected_fuel != "All":
-    filtered = filtered[filtered["fuel"].astype(str) == selected_fuel]
-
-if selected_transmission != "All":
-    filtered = filtered[
-        filtered["transmission"].astype(str) == selected_transmission
+    filtered_df = filtered_df[
+        filtered_df["fuel"].astype(str) == selected_fuel
     ]
 
-if selected_brand != "All":
-    filtered = filtered[filtered["make"].astype(str) == selected_brand]
+if selected_transmission != "All":
+    filtered_df = filtered_df[
+        filtered_df["transmission"].astype(str) == selected_transmission
+    ]
 
-if filtered.empty:
+if selected_make != "All":
+    filtered_df = filtered_df[
+        filtered_df["make"].astype(str) == selected_make
+    ]
+
+if filtered_df.empty:
     st.warning("No vehicles match the selected filters.")
     st.stop()
 
 
 # =========================================================
-# 10. OVERVIEW
+# PAGE 1: OVERVIEW
 # =========================================================
 
-if page == "Overview":
+if selected_page == "Overview":
 
-    hero(
-        "SMART AUTOMOTIVE ANALYTICS",
-        "Discover the value<br>behind every drive.",
-        "Explore the used car market, understand vehicle pricing "
-        "and discover intelligent valuations powered by machine learning."
+    section_heading(
+        "Market Overview",
+        "A complete snapshot of the used car market."
     )
 
-    section_title("Explore by popular brands")
+    col1, col2, col3, col4 = st.columns(4)
 
-    if "make" in data.columns:
-        brands = data["make"].value_counts().head(8)
-        brand_cols = st.columns(4)
-
-        for i, (brand, count) in enumerate(brands.items()):
-            with brand_cols[i % 4]:
-                st.markdown(f"""
-                <div class="brand-card">
-                    <div class="brand-name">{brand}</div>
-                    <div class="brand-count">{count:,} vehicles</div>
-                </div>
-                """, unsafe_allow_html=True)
-                st.write("")
-
-    section_title("Market at a glance")
-
-    c1, c2, c3, c4 = st.columns(4)
-
-    with c1:
-        metric_card("TOTAL VEHICLES", f"{len(filtered):,}")
-
-    with c2:
-        metric_card("AVERAGE PRICE", money(filtered[TARGET].mean()))
-
-    with c3:
-        metric_card("MEDIAN PRICE", money(filtered[TARGET].median()))
-
-    with c4:
-        metric_card("HIGHEST PRICE", money(filtered[TARGET].max()))
-
-    section_title("Market performance")
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-        fig = px.histogram(
-            filtered,
-            x=TARGET,
-            nbins=35,
-            title="Vehicle Price Distribution",
-            color_discrete_sequence=["#2878E8"]
+    with col1:
+        metric_card(
+            "Total Vehicles",
+            f"{len(filtered_df):,}",
+            "Vehicles in selected data"
         )
-        fig.update_xaxes(title="Selling Price (₹)")
-        fig.update_yaxes(title="Number of Vehicles")
-        st.plotly_chart(style_chart(fig), use_container_width=True)
 
-    with c2:
-        if "make" in filtered.columns:
-            brand_prices = (
-                filtered.groupby("make")[TARGET]
-                .mean()
-                .nlargest(10)
+    with col2:
+        metric_card(
+            "Average Price",
+            format_inr(filtered_df["selling_price"].mean()),
+            "Average listed price"
+        )
+
+    with col3:
+        metric_card(
+            "Minimum Price",
+            format_inr(filtered_df["selling_price"].min()),
+            "Lowest listed price"
+        )
+
+    with col4:
+        metric_card(
+            "Maximum Price",
+            format_inr(filtered_df["selling_price"].max()),
+            "Highest listed price"
+        )
+
+    st.write("")
+
+    left, right = st.columns(2)
+
+    with left:
+        st.markdown("### Price Distribution")
+
+        fig = px.histogram(
+            filtered_df,
+            x="selling_price",
+            nbins=30,
+            color_discrete_sequence=["#155EEF"],
+            labels={"selling_price": "Price (₹)"}
+        )
+
+        st.plotly_chart(
+            chart_layout(fig),
+            use_container_width=True
+        )
+
+    with right:
+        st.markdown("### Vehicles by Fuel Type")
+
+        if "fuel" in filtered_df.columns:
+            fuel_data = (
+                filtered_df["fuel"]
+                .fillna("Unknown")
+                .value_counts()
                 .reset_index()
             )
 
-            fig = px.bar(
-                brand_prices,
-                x=TARGET,
-                y="make",
-                orientation="h",
-                title="Average Price by Brand",
-                color=TARGET,
-                color_continuous_scale="Blues"
-            )
-            fig.update_layout(yaxis=dict(autorange="reversed"))
-            st.plotly_chart(style_chart(fig), use_container_width=True)
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-        if "fuel" in filtered.columns:
-            fuel_data = filtered["fuel"].value_counts().reset_index()
-            fuel_data.columns = ["Fuel", "Count"]
+            fuel_data.columns = ["Fuel Type", "Count"]
 
             fig = px.pie(
                 fuel_data,
-                names="Fuel",
+                names="Fuel Type",
                 values="Count",
                 hole=0.55,
-                title="Fuel Type Distribution"
+                color_discrete_sequence=px.colors.sequential.Blues_r
             )
-            st.plotly_chart(style_chart(fig), use_container_width=True)
 
-    with c2:
-        if "transmission" in filtered.columns:
-            trans_data = (
-                filtered["transmission"].value_counts().reset_index()
+            st.plotly_chart(
+                chart_layout(fig),
+                use_container_width=True
             )
-            trans_data.columns = ["Transmission", "Count"]
 
-            fig = px.pie(
-                trans_data,
-                names="Transmission",
-                values="Count",
-                hole=0.55,
-                title="Transmission Distribution"
-            )
-            st.plotly_chart(style_chart(fig), use_container_width=True)
+    st.markdown("### Average Price by Brand")
 
-    section_title("Vehicle listings")
+    if "make" in filtered_df.columns:
+        brand_prices = (
+            filtered_df.groupby("make")["selling_price"]
+            .mean()
+            .sort_values(ascending=False)
+            .head(12)
+            .reset_index()
+        )
 
-    display_cols = [
-        c for c in [
-            "make", "model", "year", "km_driven",
-            "fuel", "transmission", TARGET
-        ] if c in filtered.columns
-    ]
+        fig = px.bar(
+            brand_prices,
+            x="make",
+            y="selling_price",
+            color="selling_price",
+            color_continuous_scale="Blues",
+            labels={
+                "make": "Brand",
+                "selling_price": "Average Price (₹)"
+            }
+        )
+
+        st.plotly_chart(
+            chart_layout(fig, 400),
+            use_container_width=True
+        )
+
+    st.markdown("### Recent Dataset Records")
 
     st.dataframe(
-        filtered[display_cols].head(12),
+        filtered_df.head(10),
         use_container_width=True,
         hide_index=True
     )
 
 
 # =========================================================
-# 11. MARKET INTELLIGENCE
+# PAGE 2: MARKET INTELLIGENCE
 # =========================================================
 
-elif page == "Market Intelligence":
+elif selected_page == "Market Intelligence":
 
-    hero(
-        "MARKET INTELLIGENCE",
-        "Understand the used car market.",
-        "Discover how mileage, vehicle age, fuel type and transmission "
-        "relate to used vehicle prices."
+    section_heading(
+        "Market Intelligence",
+        "Explore price patterns and vehicle characteristics."
     )
 
-    c1, c2 = st.columns(2)
+    col1, col2 = st.columns(2)
 
-    with c1:
-        if "km_driven" in filtered.columns:
-            fig = px.scatter(
-                filtered,
-                x="km_driven",
-                y=TARGET,
-                color="fuel" if "fuel" in filtered.columns else None,
-                title="Mileage vs Selling Price"
-            )
-            st.plotly_chart(style_chart(fig), use_container_width=True)
+    with col1:
+        st.markdown("### Price by Transmission")
 
-    with c2:
-        if "year" in filtered.columns:
-            fig = px.scatter(
-                filtered,
-                x="year",
-                y=TARGET,
-                color="transmission" if "transmission" in filtered.columns else None,
-                title="Manufacturing Year vs Selling Price"
-            )
-            st.plotly_chart(style_chart(fig), use_container_width=True)
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-        if "fuel" in filtered.columns:
+        if "transmission" in filtered_df.columns:
             fig = px.box(
-                filtered,
-                x="fuel",
-                y=TARGET,
-                color="fuel",
-                title="Price by Fuel Type"
-            )
-            st.plotly_chart(style_chart(fig), use_container_width=True)
-
-    with c2:
-        if "transmission" in filtered.columns:
-            fig = px.box(
-                filtered,
+                filtered_df,
                 x="transmission",
-                y=TARGET,
+                y="selling_price",
                 color="transmission",
-                title="Price by Transmission"
+                labels={
+                    "transmission": "Transmission",
+                    "selling_price": "Price (₹)"
+                }
             )
-            st.plotly_chart(style_chart(fig), use_container_width=True)
 
-    if "make" in filtered.columns:
-        section_title("Brand performance")
-
-        summary = (
-            filtered.groupby("make")
-            .agg(
-                Average_Price=(TARGET, "mean"),
-                Vehicle_Count=(TARGET, "count"),
-                Highest_Price=(TARGET, "max")
+            st.plotly_chart(
+                chart_layout(fig),
+                use_container_width=True
             )
-            .reset_index()
-            .sort_values("Average_Price", ascending=False)
+
+    with col2:
+        st.markdown("### Price by Vehicle Age")
+
+        if "year" in filtered_df.columns:
+            year_data = filtered_df.dropna(subset=["year"]).copy()
+            year_data["Vehicle Age"] = (
+                pd.Timestamp.now().year - year_data["year"]
+            )
+
+            age_data = (
+                year_data.groupby("Vehicle Age")["selling_price"]
+                .mean()
+                .reset_index()
+            )
+
+            fig = px.line(
+                age_data,
+                x="Vehicle Age",
+                y="selling_price",
+                markers=True,
+                color_discrete_sequence=["#155EEF"],
+                labels={
+                    "Vehicle Age": "Vehicle Age (Years)",
+                    "selling_price": "Average Price (₹)"
+                }
+            )
+
+            st.plotly_chart(
+                chart_layout(fig),
+                use_container_width=True
+            )
+
+    st.markdown("### Kilometer vs Price")
+
+    if "km_driven" in filtered_df.columns:
+        scatter_data = filtered_df.dropna(
+            subset=["km_driven", "selling_price"]
         )
 
-        st.dataframe(summary, use_container_width=True, hide_index=True)
+        fig = px.scatter(
+            scatter_data,
+            x="km_driven",
+            y="selling_price",
+            color="fuel" if "fuel" in scatter_data.columns else None,
+            opacity=0.65,
+            labels={
+                "km_driven": "Kilometers Driven",
+                "selling_price": "Price (₹)"
+            }
+        )
+
+        st.plotly_chart(
+            chart_layout(fig, 420),
+            use_container_width=True
+        )
+
+    st.markdown("### Vehicle Statistics")
+
+    st.dataframe(
+        filtered_df.describe(include="all").T,
+        use_container_width=True
+    )
 
 
 # =========================================================
-# 12. VEHICLE EXPLORER
+# PAGE 3: VEHICLE EXPLORER
 # =========================================================
 
-elif page == "Vehicle Explorer":
+elif selected_page == "Vehicle Explorer":
 
-    hero(
-        "VEHICLE EXPLORER",
-        "Find the right vehicle.",
-        "Search the vehicle dataset by manufacturer or model and "
-        "explore detailed specifications."
+    section_heading(
+        "Vehicle Explorer",
+        "Search and compare vehicles from the dataset."
     )
 
-    search = st.text_input(
-        "Search vehicles",
-        placeholder="Search brand or model..."
-    )
+    search_col1, search_col2 = st.columns(2)
 
-    vehicle_data = filtered.copy()
+    with search_col1:
+        search_text = st.text_input(
+            "Search brand or model",
+            placeholder="Enter a vehicle name..."
+        )
 
-    if search:
-        mask = pd.Series(False, index=vehicle_data.index)
+    with search_col2:
+        sort_option = st.selectbox(
+            "Sort vehicles by",
+            [
+                "Price: Low to High",
+                "Price: High to Low",
+                "Year: Newest First",
+                "Kilometers: Lowest First"
+            ]
+        )
 
-        for col in ["make", "model"]:
-            if col in vehicle_data.columns:
-                mask |= vehicle_data[col].astype(str).str.contains(
-                    search, case=False, na=False
-                )
+    vehicle_data = filtered_df.copy()
+
+    if search_text:
+        mask = (
+            vehicle_data["make"].astype(str).str.contains(
+                search_text, case=False, na=False
+            )
+            |
+            vehicle_data["model"].astype(str).str.contains(
+                search_text, case=False, na=False
+            )
+        )
 
         vehicle_data = vehicle_data[mask]
 
-    section_title(f"{len(vehicle_data):,} vehicles found")
+    if sort_option == "Price: Low to High":
+        vehicle_data = vehicle_data.sort_values(
+            "selling_price", ascending=True
+        )
+
+    elif sort_option == "Price: High to Low":
+        vehicle_data = vehicle_data.sort_values(
+            "selling_price", ascending=False
+        )
+
+    elif sort_option == "Year: Newest First":
+        vehicle_data = vehicle_data.sort_values(
+            "year", ascending=False
+        )
+
+    elif sort_option == "Kilometers: Lowest First":
+        vehicle_data = vehicle_data.sort_values(
+            "km_driven", ascending=True
+        )
+
+    st.write(f"**{len(vehicle_data):,} vehicles found**")
+
+    display_data = vehicle_data.copy()
+
+    display_data["selling_price"] = display_data[
+        "selling_price"
+    ].apply(format_inr)
 
     st.dataframe(
-        vehicle_data,
+        display_data,
         use_container_width=True,
         hide_index=True
     )
 
     st.download_button(
-        "Download Vehicle Dataset",
-        vehicle_data.to_csv(index=False).encode("utf-8"),
-        "AutoVision_Vehicles.csv",
-        "text/csv"
+        "Download Vehicle Data",
+        data=vehicle_data.to_csv(index=False).encode("utf-8"),
+        file_name="autovision_vehicle_data.csv",
+        mime="text/csv"
     )
 
 
 # =========================================================
-# 13. MODEL LABORATORY
+# PAGE 4: MODEL LABORATORY
 # =========================================================
 
-elif page == "Model Laboratory":
+elif selected_page == "Model Laboratory":
 
-    hero(
-        "MACHINE LEARNING",
-        "Explore model performance.",
-        "Compare regression algorithms and review their predictive "
-        "performance on the test dataset."
+    section_heading(
+        "Model Laboratory",
+        "Evaluate the machine learning model and its performance."
     )
 
-    if RESULT_FILE.exists():
-        try:
-            results = pd.read_csv(RESULT_FILE)
+    if model is None:
+        st.warning(
+            "The trained model file was not found. "
+            "Add used_car_price_model.pkl to the project folder."
+        )
+
+    else:
+        st.success("Saved machine learning model loaded successfully.")
+
+        if hasattr(model, "feature_names_in_"):
+            expected_features = list(model.feature_names_in_)
+
+            st.markdown("### Model Input Features")
+
+            st.write(
+                f"The saved model expects **{len(expected_features)} features**."
+            )
 
             st.dataframe(
-                results,
+                pd.DataFrame({
+                    "Expected Feature": expected_features
+                }),
                 use_container_width=True,
                 hide_index=True
             )
 
-            model_col = next(
-                (c for c in ["Model", "Algorithm", "Model Name"]
-                 if c in results.columns),
-                None
+        if hasattr(model, "named_steps"):
+            st.markdown("### Pipeline Information")
+
+            for step_name, step_object in model.named_steps.items():
+                st.write(f"**{step_name}**: {type(step_object).__name__}")
+
+    st.markdown("### Model Comparison")
+
+    if COMPARISON_FILE.exists():
+
+        comparison = pd.read_csv(COMPARISON_FILE)
+
+        st.dataframe(
+            comparison,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        score_column = next(
+            (
+                col for col in comparison.columns
+                if col.lower().replace(" ", "").replace("²", "2")
+                in ["r2", "r2score", "r2_score"]
+            ),
+            None
+        )
+
+        model_column = next(
+            (
+                col for col in comparison.columns
+                if col.lower() in ["model", "algorithm", "model name"]
+            ),
+            None
+        )
+
+        if score_column and model_column:
+
+            fig = px.bar(
+                comparison,
+                x=model_column,
+                y=score_column,
+                color=score_column,
+                color_continuous_scale="Blues",
+                labels={
+                    model_column: "Algorithm",
+                    score_column: "R² Score"
+                }
             )
 
-            r2_col = next(
-                (c for c in ["R2 Score", "R2", "R²", "R2_Score"]
-                 if c in results.columns),
-                None
+            st.plotly_chart(
+                chart_layout(fig),
+                use_container_width=True
             )
 
-            if model_col and r2_col:
-                results[r2_col] = pd.to_numeric(
-                    results[r2_col], errors="coerce"
-                )
-
-                valid = results.dropna(subset=[r2_col])
-
-                if not valid.empty:
-                    best = valid.loc[valid[r2_col].idxmax()]
-
-                    c1, c2 = st.columns(2)
-
-                    with c1:
-                        metric_card("BEST MODEL", str(best[model_col]))
-
-                    with c2:
-                        metric_card("BEST R² SCORE", f"{best[r2_col]:.4f}")
-
-                    fig = px.bar(
-                        valid,
-                        x=model_col,
-                        y=r2_col,
-                        color=model_col,
-                        title="R² Score Comparison"
-                    )
-                    st.plotly_chart(style_chart(fig), use_container_width=True)
-
-        except Exception as e:
-            st.error("Unable to read model comparison file.")
-            st.exception(e)
     else:
-        st.info("Upload model_comparison.csv to display model comparisons.")
-
-    if model_error:
-        st.error("The saved model could not be loaded.")
-        st.code(model_error)
-
-    elif model is None:
-        st.warning("The trained model file is not available.")
+        st.info(
+            "model_comparison.csv was not found. "
+            "Add this file if you want to display model comparison results."
+        )
 
 
 # =========================================================
-# 14. PRICE STUDIO
+# PAGE 5: PRICE STUDIO
 # =========================================================
 
-elif page == "Price Studio":
+elif selected_page == "Price Studio":
 
-    hero(
-        "AI POWERED VEHICLE VALUATION",
-        "Estimate your car's value.",
-        "Enter your vehicle specifications to generate a price "
-        "estimate using your trained machine learning model."
+    section_heading(
+        "Price Studio",
+        "Estimate a vehicle's price using your trained ML model."
     )
 
     if model is None:
         st.error(
-            "Prediction is unavailable because the model could not be loaded."
+            "Model file not found. Please add "
+            "used_car_price_model.pkl to the project folder."
         )
-        if model_error:
-            st.code(model_error)
 
     else:
-        feature_columns = get_model_features(model)
 
-        if feature_columns is None:
+        # The saved model expects these exact feature names.
+        # These map the standardized dataset columns to the
+        # names used when the model was trained.
+
+        feature_mapping = {
+            "make": "make",
+            "model": "model",
+            "year": "year",
+            "km_driven": "km_driven",
+            "fuel": "fuel",
+            "transmission": "transmission",
+            "location": "location",
+            "color": "Color",
+            "owner": "Owner",
+            "seller_type": "Seller Type",
+            "engine": "Engine",
+            "max_power": "Max Power",
+            "max_torque": "Max Torque",
+            "drivetrain": "Drivetrain",
+            "length": "Length",
+            "width": "Width",
+            "height": "Height",
+            "seating_capacity": "Seating Capacity",
+            "fuel_tank_capacity": "Fuel Tank Capacity"
+        }
+
+        if not hasattr(model, "feature_names_in_"):
             st.error(
-                "Cannot identify the model's training features. "
-                "Please save the complete preprocessing and prediction "
-                "pipeline from model training."
+                "Your saved model does not expose feature_names_in_. "
+                "Please retrain and save the complete model pipeline "
+                "with its input columns."
+            )
+            st.stop()
+
+        expected_features = list(model.feature_names_in_)
+
+        # Build mapping in the exact order expected by the model.
+        reverse_mapping = {
+            model_name: dataset_name
+            for dataset_name, model_name in feature_mapping.items()
+        }
+
+        missing_features = [
+            feature for feature in expected_features
+            if feature not in reverse_mapping
+            or reverse_mapping[feature] not in df.columns
+        ]
+
+        if missing_features:
+            st.error(
+                f"Dataset is missing these model inputs: {missing_features}"
+            )
+            st.stop()
+
+        st.success(
+            f"Model ready · {len(expected_features)} input features matched"
+        )
+
+        st.markdown("### Enter Vehicle Details")
+
+        # These features are numeric after dataset cleaning.
+        numeric_features = {
+            "year",
+            "km_driven",
+            "Engine",
+            "Max Power",
+            "Length",
+            "Width",
+            "Height",
+            "Seating Capacity",
+            "Fuel Tank Capacity"
+        }
+
+        categorical_features = {
+            "make",
+            "model",
+            "fuel",
+            "transmission",
+            "location",
+            "Color",
+            "Owner",
+            "Seller Type",
+            "Max Torque",
+            "Drivetrain"
+        }
+
+        # Create a form for vehicle information.
+        with st.form("price_prediction_form"):
+
+            input_values = {}
+
+            form_columns = st.columns(2)
+
+            for index, feature in enumerate(expected_features):
+
+                dataset_column = reverse_mapping[feature]
+
+                with form_columns[index % 2]:
+
+                    if feature in numeric_features:
+
+                        numeric_values = pd.to_numeric(
+                            df[dataset_column],
+                            errors="coerce"
+                        ).dropna()
+
+                        if len(numeric_values) == 0:
+                            default_value = 0.0
+                            minimum_value = 0.0
+                            maximum_value = 1000000.0
+                        else:
+                            default_value = float(numeric_values.median())
+                            minimum_value = float(numeric_values.min())
+                            maximum_value = float(numeric_values.max())
+
+                        # Make the number input usable even when all
+                        # available values are identical.
+                        if minimum_value == maximum_value:
+                            maximum_value = minimum_value + 1
+
+                        input_values[feature] = st.number_input(
+                            feature.replace("_", " ").title(),
+                            min_value=float(minimum_value),
+                            max_value=float(maximum_value),
+                            value=float(default_value)
+                        )
+
+                    else:
+
+                        options = safe_unique(dataset_column)
+
+                        input_values[feature] = st.selectbox(
+                            feature.replace("_", " ").title(),
+                            options
+                        )
+
+            predict_button = st.form_submit_button(
+                "Predict Vehicle Price",
+                use_container_width=True
+            )
+
+        if predict_button:
+
+            try:
+                # Build the model input using the exact feature names
+                # and exact order expected by the saved model.
+                input_df = pd.DataFrame(
+                    [input_values],
+                    columns=expected_features
+                )
+
+                # Predict
+                prediction = model.predict(input_df)
+
+                predicted_price = float(np.asarray(prediction).ravel()[0])
+
+                st.divider()
+
+                st.markdown("### Estimated Vehicle Price")
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        background:white;
+                        border:1px solid #D6E4FF;
+                        border-radius:16px;
+                        padding:30px;
+                        text-align:center;
+                    ">
+                        <div style="
+                            color:#667085;
+                            font-size:14px;
+                        ">
+                            Predicted Selling Price
+                        </div>
+                        <div style="
+                            color:#155EEF;
+                            font-size:40px;
+                            font-weight:800;
+                            margin-top:10px;
+                        ">
+                            {format_inr(predicted_price)}
+                        </div>
+                        <div style="
+                            color:#667085;
+                            font-size:12px;
+                            margin-top:8px;
+                        ">
+                            Estimated value from the trained machine learning model
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+                st.caption(
+                    "This is a model-based estimate, not a guaranteed "
+                    "market selling price."
+                )
+
+                st.markdown("### Submitted Vehicle Details")
+
+                st.dataframe(
+                    input_df.T.rename(columns={0: "Selected Value"}),
+                    use_container_width=True
+                )
+
+            except Exception as error:
+
+                st.error(f"Prediction failed: {error}")
+
+                st.info(
+                    "Check whether the saved model was trained with the "
+                    "same feature names, data types and preprocessing "
+                    "used in this dashboard."
+                )
+
+
+# =========================================================
+# PAGE 6: INSIGHTS AND REPORTS
+# =========================================================
+
+elif selected_page == "Insights & Reports":
+
+    section_heading(
+        "Insights & Reports",
+        "Key information and downloadable reports from your dataset."
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.markdown("### Dataset Information")
+
+        st.write(f"**Total Records:** {len(df):,}")
+        st.write(f"**Total Features:** {len(df.columns)}")
+        st.write(
+            f"**Missing Values:** {int(df.isnull().sum().sum()):,}"
+        )
+        st.write(
+            f"**Average Vehicle Price:** "
+            f"{format_inr(df['selling_price'].mean())}"
+        )
+
+    with col2:
+
+        st.markdown("### Data Quality")
+
+        missing_data = (
+            df.isnull()
+            .sum()
+            .reset_index()
+        )
+
+        missing_data.columns = ["Column", "Missing Values"]
+
+        missing_data = missing_data[
+            missing_data["Missing Values"] > 0
+        ]
+
+        if not missing_data.empty:
+
+            fig = px.bar(
+                missing_data,
+                x="Column",
+                y="Missing Values",
+                color="Missing Values",
+                color_continuous_scale="Blues"
+            )
+
+            st.plotly_chart(
+                chart_layout(fig),
+                use_container_width=True
             )
 
         else:
-            missing = [
-                c for c in feature_columns if c not in data.columns
-            ]
+            st.success("No missing values found.")
 
-            if missing:
-                st.error("Model and dataset features do not match.")
-                st.write("Missing model inputs:", missing)
-                st.write("Model expects:", feature_columns)
-                st.write("Dataset contains:", data.columns.tolist())
+    st.markdown("### Dataset Preview")
 
-            else:
-                section_title("Vehicle specifications")
-
-                input_values = {}
-
-                with st.form("prediction_form"):
-                    col1, col2 = st.columns(2)
-
-                    for i, feature in enumerate(feature_columns):
-                        source = data[feature].dropna()
-
-                        if source.empty:
-                            st.warning(f"No values available for {feature}.")
-                            continue
-
-                        container = col1 if i % 2 == 0 else col2
-
-                        with container:
-                            if pd.api.types.is_numeric_dtype(data[feature]):
-                                minimum = float(source.min())
-                                maximum = float(source.max())
-                                default = float(source.median())
-
-                                if minimum == maximum:
-                                    value = st.number_input(
-                                        feature,
-                                        value=default
-                                    )
-                                else:
-                                    value = st.number_input(
-                                        feature,
-                                        min_value=minimum,
-                                        max_value=maximum,
-                                        value=default
-                                    )
-
-                                if pd.api.types.is_integer_dtype(data[feature]):
-                                    value = int(value)
-
-                            else:
-                                options = sorted(
-                                    source.astype(str).unique().tolist()
-                                )
-
-                                value = st.selectbox(feature, options)
-
-                            input_values[feature] = value
-
-                    submitted = st.form_submit_button(
-                        "Predict Vehicle Price",
-                        use_container_width=True
-                    )
-
-                if submitted:
-                    if len(input_values) != len(feature_columns):
-                        st.error("Some model inputs are missing.")
-                    else:
-                        input_df = pd.DataFrame(
-                            [input_values],
-                            columns=feature_columns
-                        )
-
-                        try:
-                            prediction = float(model.predict(input_df)[0])
-
-                            if not np.isfinite(prediction):
-                                st.error("Invalid model prediction.")
-                            else:
-                                section_title("Your vehicle valuation")
-
-                                st.markdown(f"""
-                                <div class="hero-panel"
-                                     style="text-align:center;">
-                                    <div class="hero-tag">
-                                        ESTIMATED SELLING PRICE
-                                    </div>
-                                    <div style="
-                                        font-size:44px;
-                                        font-weight:850;
-                                        color:#173A70;
-                                        margin:20px 0;">
-                                        ₹ {prediction:,.0f}
-                                    </div>
-                                    <div class="hero-description"
-                                         style="margin:auto;">
-                                        Machine learning based vehicle
-                                        price estimate.
-                                    </div>
-                                </div>
-                                """, unsafe_allow_html=True)
-
-                                st.success("Prediction generated.")
-
-                                st.caption(
-                                    "This is an estimate, not a guaranteed "
-                                    "selling price."
-                                )
-
-                        except Exception as e:
-                            st.error(
-                                "Prediction failed. The model may have "
-                                "different training columns or preprocessing."
-                            )
-                            st.exception(e)
-
-
-# =========================================================
-# 15. INSIGHTS AND REPORTS
-# =========================================================
-
-elif page == "Insights & Reports":
-
-    hero(
-        "BUSINESS INTELLIGENCE",
-        "Turn vehicle data into insights.",
-        "Explore key market indicators and export the filtered "
-        "dataset for additional analysis."
+    st.dataframe(
+        df.head(20),
+        use_container_width=True,
+        hide_index=True
     )
 
-    c1, c2, c3 = st.columns(3)
+    st.markdown("### Dataset Summary")
 
-    with c1:
-        metric_card("AVERAGE PRICE", money(filtered[TARGET].mean()))
-
-    with c2:
-        metric_card("TOTAL VEHICLES", f"{len(filtered):,}")
-
-    with c3:
-        metric_card(
-            "AVAILABLE BRANDS",
-            str(filtered["make"].nunique()) if "make" in filtered.columns else "N/A"
-        )
-
-    if "make" in filtered.columns:
-        section_title("Top brands")
-
-        ranking = (
-            filtered.groupby("make")
-            .agg(
-                Vehicle_Count=(TARGET, "count"),
-                Average_Price=(TARGET, "mean")
-            )
-            .reset_index()
-            .sort_values("Vehicle_Count", ascending=False)
-            .head(10)
-        )
-
-        st.dataframe(ranking, use_container_width=True, hide_index=True)
-
-    section_title("Export report")
+    st.dataframe(
+        df.describe(include="all").T,
+        use_container_width=True
+    )
 
     st.download_button(
-        "Download Market Report",
-        filtered.to_csv(index=False).encode("utf-8"),
-        "AutoVision_Market_Report.csv",
-        "text/csv"
+        "Download Complete Dataset",
+        data=df.to_csv(index=False).encode("utf-8"),
+        file_name="autovision_complete_dataset.csv",
+        mime="text/csv"
+    )
+
+    st.download_button(
+        "Download Filtered Dataset",
+        data=filtered_df.to_csv(index=False).encode("utf-8"),
+        file_name="autovision_filtered_dataset.csv",
+        mime="text/csv"
     )
 
 
 # =========================================================
-# 16. FOOTER
+# FOOTER
 # =========================================================
 
-st.markdown("---")
+st.divider()
 
 st.markdown("""
-<div style="text-align:center; padding:28px; color:#8793A3;">
-    <div style="font-size:23px; font-weight:850;
-                color:#173A70; margin-bottom:8px;">
-        AutoVision
-    </div>
-    Intelligent Used Car Price Prediction Platform
-    <br><br>
-    Python &nbsp; | &nbsp; Streamlit &nbsp; | &nbsp;
-    Machine Learning &nbsp; | &nbsp; Plotly
+<div style="
+    text-align:center;
+    color:#98A2B3;
+    font-size:12px;
+    padding:15px;
+">
+    AutoVision · Vehicle Intelligence Platform<br>
+    Machine Learning Based Used Car Price Prediction
 </div>
 """, unsafe_allow_html=True)
